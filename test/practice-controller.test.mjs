@@ -4,12 +4,14 @@ import { createTrainer } from '../src/trainer.js';
 import { LESSONS } from '../src/lessons.js';
 import { processPracticeKeydown } from '../src/practice-controller.js';
 
-function fakeEvent({ currentTarget, ctrlKey = true, metaKey = false, key = 'a' }) {
+function fakeEvent({ currentTarget, ctrlKey = true, metaKey = false, altKey = false, shiftKey = false, key = 'a' }) {
   let prevented = false;
   return {
     currentTarget,
     ctrlKey,
     metaKey,
+    altKey,
+    shiftKey,
     key,
     preventDefault() { prevented = true; },
     get prevented() { return prevented; }
@@ -34,6 +36,22 @@ test('incorrect recognized shortcut prevents default and does not advance', () =
   assert.equal(event.prevented, true);
   assert.equal(output.result.accepted, false);
   assert.equal(trainer.getState().currentIndex, 0);
+});
+
+test('extra-modifier shortcuts prevent default but do not pass the milestone', () => {
+  for (const eventInit of [
+    { ctrlKey: true, shiftKey: true, key: 'a' },
+    { ctrlKey: true, altKey: true, key: 'a' },
+    { metaKey: true, shiftKey: true, key: 'a' }
+  ]) {
+    const area = { id: 'practiceArea' };
+    const trainer = createTrainer(LESSONS);
+    const event = fakeEvent({ currentTarget: area, ctrlKey: false, ...eventInit });
+    const output = processPracticeKeydown(event, trainer, area);
+    assert.equal(event.prevented, true);
+    assert.equal(output.result.accepted, false);
+    assert.equal(trainer.getState().currentIndex, 0);
+  }
 });
 
 test('shortcut outside focused practice area is ignored', () => {

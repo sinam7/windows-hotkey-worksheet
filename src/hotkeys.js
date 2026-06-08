@@ -5,6 +5,19 @@ const KEY_ALIASES = new Map([
   ['Del', 'Delete']
 ]);
 
+const MODIFIER_ALIASES = new Map([
+  ['ctrl', 'Ctrl'],
+  ['control', 'Ctrl'],
+  ['cmd', 'Ctrl'],
+  ['command', 'Ctrl'],
+  ['meta', 'Ctrl'],
+  ['alt', 'Alt'],
+  ['option', 'Alt'],
+  ['shift', 'Shift']
+]);
+
+const MODIFIER_KEYS = new Set(['Control', 'Ctrl', 'Meta', 'Alt', 'Shift']);
+
 export function normalizeKeyName(key) {
   const raw = String(key ?? '').trim();
   if (!raw) return '';
@@ -18,15 +31,35 @@ export function normalizeCombo(combo) {
     .split('+')
     .map((part) => part.trim())
     .filter(Boolean);
-  const hasCtrlLike = parts.some((part) => ['ctrl', 'control', 'cmd', 'command', 'meta'].includes(part.toLowerCase()));
-  const key = parts.find((part) => !['ctrl', 'control', 'cmd', 'command', 'meta', 'shift', 'alt', 'option'].includes(part.toLowerCase()));
-  return [hasCtrlLike ? 'Ctrl' : null, key ? normalizeKeyName(key) : null].filter(Boolean).join('+');
+
+  const modifiers = new Set();
+  let key = '';
+
+  for (const part of parts) {
+    const modifier = MODIFIER_ALIASES.get(part.toLowerCase());
+    if (modifier) {
+      modifiers.add(modifier);
+      continue;
+    }
+    key = normalizeKeyName(part);
+  }
+
+  return [
+    modifiers.has('Ctrl') ? 'Ctrl' : null,
+    modifiers.has('Alt') ? 'Alt' : null,
+    modifiers.has('Shift') ? 'Shift' : null,
+    key || null
+  ].filter(Boolean).join('+');
 }
 
 export function comboFromKeyboardEvent(event) {
-  const hasCtrlLike = Boolean(event?.ctrlKey || event?.metaKey);
+  const modifiers = [
+    event?.ctrlKey || event?.metaKey ? 'Ctrl' : null,
+    event?.altKey ? 'Alt' : null,
+    event?.shiftKey ? 'Shift' : null
+  ].filter(Boolean);
   const key = normalizeKeyName(event?.key);
-  return [hasCtrlLike ? 'Ctrl' : null, key].filter(Boolean).join('+');
+  return [...modifiers, key && !MODIFIER_KEYS.has(key) ? key : null].filter(Boolean).join('+');
 }
 
 export function isRecognizedShortcutAttempt(event) {

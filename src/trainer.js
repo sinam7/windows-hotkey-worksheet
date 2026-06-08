@@ -1,11 +1,14 @@
-import { LESSONS, isCompleteIndex } from './lessons.js';
 import { isExpectedCombo } from './hotkeys.js';
 
-export function createTrainer(lessons = LESSONS) {
+export function createTrainer(lessons) {
+  if (!Array.isArray(lessons)) {
+    throw new TypeError('createTrainer requires a lesson array');
+  }
+
   let currentIndex = 0;
 
   function getState() {
-    const complete = isCompleteIndexForLessons(currentIndex, lessons);
+    const complete = currentIndex >= lessons.length;
     return {
       currentIndex,
       total: lessons.length,
@@ -40,8 +43,4 @@ export function createTrainer(lessons = LESSONS) {
   }
 
   return { getState, submitCombo, reset };
-}
-
-function isCompleteIndexForLessons(index, lessons) {
-  return lessons === LESSONS ? isCompleteIndex(index) : index >= lessons.length;
 }
