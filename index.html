@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Windows 단축키 워크시트</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+    <script type="module" src="./src/app.js"></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="hero" aria-labelledby="appTitle">
+        <p class="eyebrow">Windows Hotkey Worksheet</p>
+        <h1 id="appTitle">자주 쓰는 Windows 단축키를 손으로 익혀요</h1>
+        <p class="intro">설명을 읽고, 바로 직전에 배운 단축키를 연습 영역에서 눌러 다음 마일스톤으로 넘어가세요.</p>
+      </section>
+
+      <section class="card progress-card" aria-label="학습 진행률">
+        <div class="progress-copy">
+          <strong id="progressLabel">1 / 6 단계</strong>
+          <span id="progressDetail">첫 단축키를 시작합니다.</span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="progressBar" class="progress-bar"></div>
+        </div>
+      </section>
+
+      <section class="card lesson-card" aria-live="polite">
+        <div class="lesson-meta">
+          <span id="lessonBadge" class="badge">Ctrl+A</span>
+          <span id="lessonTitle" class="lesson-title">모두 선택</span>
+        </div>
+        <p id="lessonDescription" class="lesson-description"></p>
+        <p id="lessonExample" class="lesson-example"></p>
+      </section>
+
+      <section class="card practice-card" aria-labelledby="practiceTitle">
+        <h2 id="practiceTitle">마일스톤 연습</h2>
+        <p id="practicePrompt" class="practice-prompt"></p>
+        <div
+          id="practiceArea"
+          class="practice-area"
+          role="button"
+          tabindex="0"
+          aria-describedby="feedback"
+        >
+          <span class="practice-icon" aria-hidden="true">⌨️</span>
+          <span>여기를 클릭한 뒤 단축키를 누르세요</span>
+        </div>
+        <p id="feedback" class="feedback" aria-live="assertive">준비되면 연습 영역을 클릭하세요.</p>
+        <button id="resetButton" class="secondary-button" type="button">처음부터 다시 연습</button>
+      </section>
+
+      <section class="shortcut-list card" aria-labelledby="shortcutListTitle">
+        <h2 id="shortcutListTitle">오늘 익힐 단축키</h2>
+        <ol id="shortcutList"></ol>
+      </section>
+    </main>
+  </body>
+</html>
