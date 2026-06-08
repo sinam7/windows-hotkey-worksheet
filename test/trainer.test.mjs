@@ -19,13 +19,27 @@ test('incorrect shortcut does not advance', () => {
   assert.equal(trainer.getState().lesson.combo, 'Ctrl+A');
 });
 
-test('completion occurs after the final Ctrl+Y lesson', () => {
+test('full curriculum completes with key detection and system confirmations', () => {
   const trainer = createTrainer(LESSONS);
-  for (const combo of ['Ctrl+A', 'Ctrl+C', 'Ctrl+V', 'Ctrl+X', 'Ctrl+Z', 'Ctrl+Y']) {
-    assert.equal(trainer.submitCombo(combo).accepted, true);
+  for (const lesson of LESSONS) {
+    const result = lesson.captureMode === 'system-confirm'
+      ? trainer.confirmCurrentLesson()
+      : trainer.submitCombo(lesson.combo);
+    assert.equal(result.accepted, true, `${lesson.combo} should pass`);
   }
   assert.equal(trainer.getState().complete, true);
   assert.equal(trainer.getState().lesson, null);
+});
+
+test('system confirmation only advances system-confirm lessons', () => {
+  const trainer = createTrainer(LESSONS);
+  assert.equal(trainer.confirmCurrentLesson().accepted, false);
+  while (trainer.getState().lesson.captureMode !== 'system-confirm') {
+    trainer.submitCombo(trainer.getState().lesson.combo);
+  }
+  assert.equal(trainer.getState().lesson.combo, 'Win+V');
+  assert.equal(trainer.confirmCurrentLesson().accepted, true);
+  assert.equal(trainer.getState().lesson.combo, 'Win+.');
 });
 
 test('reset returns to the first lesson', () => {

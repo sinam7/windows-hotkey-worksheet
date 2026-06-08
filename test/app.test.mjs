@@ -14,6 +14,7 @@ class FakeElement {
     this.children = [];
     this.listeners = new Map();
     this.focused = false;
+    this.hidden = false;
     this.classList = {
       contains: (name) => this.className.split(/\s+/).includes(name)
     };
@@ -46,45 +47,60 @@ function makeElements() {
     lessonExample: element(),
     practicePrompt: element(),
     practiceArea: element(),
+    systemNote: element(),
+    systemConfirmButton: element('button'),
     feedback: element(),
     resetButton: element('button'),
     shortcutList: element('ol')
   };
 }
 
-function fakeKey(currentTarget, key, extras = {}) {
+function eventFromCombo(currentTarget, combo) {
+  const parts = combo.split('+');
+  const key = parts.at(-1);
   let prevented = false;
   return {
     currentTarget,
-    ctrlKey: true,
+    ctrlKey: parts.includes('Ctrl'),
+    metaKey: parts.includes('Win'),
+    altKey: parts.includes('Alt'),
+    shiftKey: parts.includes('Shift'),
     key,
-    ...extras,
     preventDefault() { prevented = true; },
     get prevented() { return prevented; }
   };
 }
 
-test('createApp wires focused keydown, outside ignored keydown, reset, and completion rendering', () => {
+test('createApp wires focused keydown, outside ignored keydown, reset, system confirm, and completion rendering', () => {
   const els = makeElements();
   const app = createApp(els, LESSONS);
 
   assert.equal(els.lessonBadge.textContent, 'Ctrl+A');
+  assert.equal(els.systemConfirmButton.hidden, true);
 
-  els.practiceArea.dispatch('keydown', fakeKey(els.practiceArea, 'a'));
+  els.practiceArea.dispatch('keydown', eventFromCombo(els.practiceArea, 'Ctrl+A'));
   assert.equal(app.trainer.getState().lesson.combo, 'Ctrl+C');
   assert.match(els.feedback.textContent, /좋아요/);
 
-  app.handlePracticeKeydown(fakeKey({ id: 'outside' }, 'c'));
+  app.handlePracticeKeydown(eventFromCombo({ id: 'outside' }, 'Ctrl+C'));
   assert.equal(app.trainer.getState().lesson.combo, 'Ctrl+C');
 
   els.resetButton.dispatch('click', { currentTarget: els.resetButton });
   assert.equal(app.trainer.getState().lesson.combo, 'Ctrl+A');
   assert.equal(els.practiceArea.focused, true);
 
-  for (const combo of LESSONS) {
-    els.practiceArea.dispatch('keydown', fakeKey(els.practiceArea, combo.keyName.toLowerCase()));
+  for (const lesson of LESSONS) {
+    if (lesson.captureMode === 'system-confirm') {
+      assert.equal(els.systemConfirmButton.hidden, false);
+      assert.ok(els.systemNote.textContent.length > 10);
+      els.systemConfirmButton.dispatch('click', { currentTarget: els.systemConfirmButton });
+    } else {
+      els.practiceArea.dispatch('keydown', eventFromCombo(els.practiceArea, lesson.combo));
+    }
   }
+
   assert.equal(app.trainer.getState().complete, true);
   assert.equal(els.progressLabel.textContent, '완료!');
+  assert.equal(els.systemConfirmButton.hidden, true);
   assert.match(els.feedback.textContent, /완료/);
 });

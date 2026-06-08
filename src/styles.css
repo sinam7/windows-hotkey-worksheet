@@ -118,6 +118,15 @@ h2 { font-size: 1.1rem; }
 
 .practice-card { display: grid; gap: 14px; }
 .practice-prompt { color: var(--muted); line-height: 1.6; }
+.system-note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-weight: 700;
+  line-height: 1.55;
+}
 
 .practice-area {
   display: grid;
@@ -150,6 +159,7 @@ h2 { font-size: 1.1rem; }
 .feedback.success { color: var(--success); }
 .feedback.error { color: var(--danger); }
 
+.primary-button,
 .secondary-button {
   justify-self: start;
   border: 0;
@@ -161,6 +171,8 @@ h2 { font-size: 1.1rem; }
   cursor: pointer;
 }
 
+.primary-button { background: var(--primary); }
+.primary-button:hover { background: var(--primary-dark); }
 .secondary-button:hover { background: #0f172a; }
 
 .shortcut-list ol, .shortcut-list li { margin-top: 0; }

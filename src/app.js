@@ -1,4 +1,4 @@
-import { LESSONS } from './lessons.js';
+import { LESSONS, isSystemConfirmLesson } from './lessons.js';
 import { processPracticeKeydown } from './practice-controller.js';
 import { createTrainer } from './trainer.js';
 
@@ -13,6 +13,8 @@ export function queryElements(root = document) {
     lessonExample: root.querySelector('#lessonExample'),
     practicePrompt: root.querySelector('#practicePrompt'),
     practiceArea: root.querySelector('#practiceArea'),
+    systemNote: root.querySelector('#systemNote'),
+    systemConfirmButton: root.querySelector('#systemConfirmButton'),
     feedback: root.querySelector('#feedback'),
     resetButton: root.querySelector('#resetButton'),
     shortcutList: root.querySelector('#shortcutList')
@@ -35,7 +37,7 @@ export function createApp(els, lessons = LESSONS) {
       const combo = doc.createElement('strong');
       combo.textContent = lesson.combo;
       item.appendChild(combo);
-      item.appendChild(doc.createTextNode(` · ${lesson.title} (${marker})`));
+      item.appendChild(doc.createTextNode(` · ${lesson.title} · ${lesson.category} (${marker})`));
       return item;
     });
     els.shortcutList.replaceChildren(...items);
@@ -56,24 +58,38 @@ export function createApp(els, lessons = LESSONS) {
     if (state.complete) {
       els.lessonBadge.textContent = '완료';
       els.lessonTitle.textContent = '축하합니다!';
-      els.lessonDescription.textContent = 'Windows 기본 단축키 6개를 모두 연습했습니다.';
+      els.lessonDescription.textContent = 'Windows 텍스트 편집 단축키와 Windows 키 단축키를 모두 연습했습니다.';
       els.lessonExample.textContent = '필요할 때 다시 연습하면 손에 더 빠르게 익습니다.';
       els.practicePrompt.textContent = '다시 시작하려면 아래 버튼을 누르세요.';
       els.practiceArea.setAttribute('aria-disabled', 'true');
-      setFeedback('🎉 완료! 모두 선택, 복사, 붙여넣기, 잘라내기, 실행 취소, 다시 실행을 연습했어요.', 'success');
+      els.systemNote.hidden = true;
+      els.systemConfirmButton.hidden = true;
+      setFeedback('🎉 완료! 기본 편집, 문서 작업, 커서 이동, 선택/삭제, Windows 키 단축키까지 연습했어요.', 'success');
     } else {
+      const systemLesson = isSystemConfirmLesson(state.lesson);
       els.lessonBadge.textContent = state.lesson.combo;
-      els.lessonTitle.textContent = state.lesson.title;
+      els.lessonTitle.textContent = `${state.lesson.title} · ${state.lesson.category}`;
       els.lessonDescription.textContent = state.lesson.description;
       els.lessonExample.textContent = state.lesson.example;
       els.practicePrompt.textContent = state.lesson.prompt;
       els.practiceArea.removeAttribute('aria-disabled');
+      els.systemNote.textContent = state.lesson.systemNote ?? '';
+      els.systemNote.hidden = !systemLesson;
+      els.systemConfirmButton.hidden = !systemLesson;
+      els.systemConfirmButton.textContent = `${state.lesson.combo} 실행 확인`;
       if (!els.feedback.textContent || els.feedback.classList.contains('success')) {
-        setFeedback(`${state.lesson.hint} 연습 영역에 포커스를 둔 상태에서 입력하세요.`);
+        setFeedback(`${state.lesson.hint} ${systemLesson ? 'Windows에서 실행해 본 뒤 확인 버튼을 누르세요.' : '연습 영역에 포커스를 둔 상태에서 입력하세요.'}`);
       }
     }
 
     renderShortcutList(completedCount);
+  }
+
+  function handleAcceptedResult(result) {
+    render();
+    if (!result.complete) {
+      setFeedback(`좋아요! ${result.lesson.combo} (${result.lesson.title}) 통과. 이제 ${result.state.lesson.combo}를 배워요.`, 'success');
+    }
   }
 
   function handlePracticeKeydown(event) {
@@ -82,14 +98,23 @@ export function createApp(els, lessons = LESSONS) {
     if (ignored || !result || stateBefore.complete || !stateBefore.lesson) return;
 
     if (result.accepted) {
-      render();
-      if (!result.complete) {
-        setFeedback(`좋아요! ${result.lesson.combo} (${result.lesson.title}) 통과. 이제 ${result.state.lesson.combo}를 배워요.`, 'success');
-      }
+      handleAcceptedResult(result);
       return;
     }
 
-    setFeedback(`아직 아니에요. 지금 필요한 단축키는 ${stateBefore.lesson.combo}입니다. ${stateBefore.lesson.hint}`, 'error');
+    const systemText = isSystemConfirmLesson(stateBefore.lesson)
+      ? '이 Windows 키 단축키는 브라우저가 감지하지 못할 수 있어요. 실제로 실행했다면 확인 버튼을 누르세요.'
+      : stateBefore.lesson.hint;
+    setFeedback(`아직 아니에요. 지금 필요한 단축키는 ${stateBefore.lesson.combo}입니다. ${systemText}`, 'error');
+  }
+
+  function confirmSystemLesson() {
+    const result = trainer.confirmCurrentLesson();
+    if (result.accepted) {
+      handleAcceptedResult(result);
+      return;
+    }
+    setFeedback('현재 단계는 확인형 Windows 단축키가 아닙니다. 연습 영역에서 단축키를 눌러 주세요.', 'error');
   }
 
   function resetPractice() {
@@ -101,11 +126,12 @@ export function createApp(els, lessons = LESSONS) {
 
   els.practiceArea.addEventListener('keydown', handlePracticeKeydown);
   els.practiceArea.addEventListener('click', () => els.practiceArea.focus());
+  els.systemConfirmButton.addEventListener('click', confirmSystemLesson);
   els.resetButton.addEventListener('click', resetPractice);
 
   render();
 
-  return { trainer, render, handlePracticeKeydown, resetPractice };
+  return { trainer, render, handlePracticeKeydown, confirmSystemLesson, resetPractice };
 }
 
 if (typeof document !== 'undefined') {

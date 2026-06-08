@@ -54,6 +54,26 @@ test('extra-modifier shortcuts prevent default but do not pass the milestone', (
   }
 });
 
+test('text navigation shortcuts can be captured and matched', () => {
+  const area = { id: 'practiceArea' };
+  const trainer = createTrainer([{ combo: 'Shift+ArrowRight', captureMode: 'detect' }]);
+  const event = fakeEvent({ currentTarget: area, ctrlKey: false, shiftKey: true, key: 'ArrowRight' });
+  const output = processPracticeKeydown(event, trainer, area);
+  assert.equal(event.prevented, true);
+  assert.equal(output.result.accepted, true);
+  assert.equal(trainer.getState().complete, true);
+});
+
+test('Windows-key shortcuts can be captured when the browser receives them', () => {
+  const area = { id: 'practiceArea' };
+  const trainer = createTrainer([{ combo: 'Win+V', captureMode: 'system-confirm' }]);
+  const event = fakeEvent({ currentTarget: area, ctrlKey: false, metaKey: true, key: 'v' });
+  const output = processPracticeKeydown(event, trainer, area);
+  assert.equal(event.prevented, true);
+  assert.equal(output.result.accepted, true);
+  assert.equal(trainer.getState().complete, true);
+});
+
 test('shortcut outside focused practice area is ignored', () => {
   const area = { id: 'practiceArea' };
   const outside = { id: 'outside' };

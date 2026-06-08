@@ -18,23 +18,33 @@ export function createTrainer(lessons) {
     };
   }
 
+  function advanceFrom(state, accepted) {
+    if (accepted) currentIndex += 1;
+    const nextState = getState();
+    return {
+      accepted,
+      complete: nextState.complete,
+      expected: state.lesson?.combo ?? null,
+      lesson: state.lesson,
+      state: nextState
+    };
+  }
+
   function submitCombo(combo) {
     const state = getState();
     if (state.complete || !state.lesson) {
       return { accepted: false, complete: true, expected: null, state };
     }
 
-    const accepted = isExpectedCombo(combo, state.lesson.combo);
-    if (accepted) currentIndex += 1;
+    return advanceFrom(state, isExpectedCombo(combo, state.lesson.combo));
+  }
 
-    const nextState = getState();
-    return {
-      accepted,
-      complete: nextState.complete,
-      expected: state.lesson.combo,
-      lesson: state.lesson,
-      state: nextState
-    };
+  function confirmCurrentLesson() {
+    const state = getState();
+    if (state.complete || !state.lesson) {
+      return { accepted: false, complete: true, expected: null, state };
+    }
+    return advanceFrom(state, state.lesson.captureMode === 'system-confirm');
   }
 
   function reset() {
@@ -42,5 +52,5 @@ export function createTrainer(lessons) {
     return getState();
   }
 
-  return { getState, submitCombo, reset };
+  return { getState, submitCombo, confirmCurrentLesson, reset };
 }
