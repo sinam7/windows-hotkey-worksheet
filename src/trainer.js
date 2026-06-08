@@ -1,16 +1,16 @@
-import { LESSONS, getLesson, isCompleteIndex } from './lessons.js';
+import { LESSONS, isCompleteIndex } from './lessons.js';
 import { isExpectedCombo } from './hotkeys.js';
 
 export function createTrainer(lessons = LESSONS) {
   let currentIndex = 0;
 
   function getState() {
-    const complete = isCompleteIndex(currentIndex);
+    const complete = isCompleteIndexForLessons(currentIndex, lessons);
     return {
       currentIndex,
       total: lessons.length,
       complete,
-      lesson: complete ? null : getLesson(currentIndex),
+      lesson: complete ? null : lessons[currentIndex],
       progressRatio: lessons.length === 0 ? 1 : Math.min(currentIndex / lessons.length, 1)
     };
   }
@@ -40,4 +40,8 @@ export function createTrainer(lessons = LESSONS) {
   }
 
   return { getState, submitCombo, reset };
+}
+
+function isCompleteIndexForLessons(index, lessons) {
+  return lessons === LESSONS ? isCompleteIndex(index) : index >= lessons.length;
 }

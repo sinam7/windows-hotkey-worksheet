@@ -1,5 +1,5 @@
 import { LESSONS } from './lessons.js';
-import { comboFromKeyboardEvent, isRecognizedShortcutAttempt } from './hotkeys.js';
+import { processPracticeKeydown } from './practice-controller.js';
 import { createTrainer } from './trainer.js';
 
 const trainer = createTrainer(LESSONS);
@@ -67,16 +67,9 @@ function render() {
 }
 
 function handlePracticeKeydown(event) {
-  if (event.currentTarget !== els.practiceArea) return;
-
-  const shouldCapture = isRecognizedShortcutAttempt(event);
-  if (shouldCapture) event.preventDefault();
-
-  const state = trainer.getState();
-  if (state.complete || !state.lesson) return;
-
-  const combo = comboFromKeyboardEvent(event);
-  const result = trainer.submitCombo(combo);
+  const stateBefore = trainer.getState();
+  const { ignored, result } = processPracticeKeydown(event, trainer, els.practiceArea);
+  if (ignored || !result || stateBefore.complete || !stateBefore.lesson) return;
 
   if (result.accepted) {
     render();
@@ -86,7 +79,7 @@ function handlePracticeKeydown(event) {
     return;
   }
 
-  setFeedback(`아직 아니에요. 지금 필요한 단축키는 ${state.lesson.combo}입니다. ${state.lesson.hint}`, 'error');
+  setFeedback(`아직 아니에요. 지금 필요한 단축키는 ${stateBefore.lesson.combo}입니다. ${stateBefore.lesson.hint}`, 'error');
 }
 
 function resetPractice() {
